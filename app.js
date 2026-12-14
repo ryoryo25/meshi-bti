@@ -9,8 +9,9 @@
   const MAX_HISTORY = 8;
 
   const state = {
-    selected: [0, 0, 0],
+    selected: [null, null, null],
     locked: [false, false, false],
+    hasResult: false,
     isRolling: false,
     history: []
   };
@@ -23,6 +24,7 @@
     resultEmoji: document.getElementById("result-emoji"),
     resultTitle: document.getElementById("result-title"),
     resultTagline: document.getElementById("result-tagline"),
+    dishesPanel: document.getElementById("dishes-panel"),
     dishesList: document.getElementById("dishes-list"),
     copyButton: document.getElementById("copy-button"),
     copyFeedback: document.getElementById("copy-feedback"),
@@ -37,14 +39,18 @@
   }
 
   function getCurrentCode(indices = state.selected) {
+    if (indices.some((idx) => idx === null)) return null;
     return indices.map((optIdx, slotIdx) => getOption(slotIdx, optIdx).code).join("");
   }
 
   function getFormattedCode(indices = state.selected) {
-    return indices.map((optIdx, slotIdx) => getOption(slotIdx, optIdx).code).join("-");
+    return indices
+      .map((optIdx, slotIdx) => (optIdx === null ? "?" : getOption(slotIdx, optIdx).code))
+      .join("-");
   }
 
   function getComboLabels(indices = state.selected) {
+    if (indices.some((idx) => idx === null)) return [];
     return indices.map((optIdx, slotIdx) => getOption(slotIdx, optIdx).label);
   }
 
@@ -148,7 +154,7 @@
       lockBtn.setAttribute("aria-pressed", "false");
       lockBtn.textContent = "🔓 固定";
       lockBtn.addEventListener("click", () => {
-        if (state.isRolling) return;
+        if (state.isRolling || state.selected[slotIdx] === null) return;
         state.locked[slotIdx] = !state.locked[slotIdx];
         renderSlots();
       });
@@ -177,8 +183,13 @@
           const wasSame = state.selected[slotIdx] === optIdx;
           state.selected[slotIdx] = optIdx;
           state.locked[slotIdx] = wasSame ? !state.locked[slotIdx] : true;
-          const code = getCurrentCode();
-          updateUrlParam(code);
+          if (state.selected.every((v) => v !== null)) {
+            state.hasResult = true;
+            const code = getCurrentCode();
+            if (code) updateUrlParam(code);
+          } else {
+            state.hasResult = false;
+          }
           renderAll();
         });
         pills.appendChild(pill);
@@ -195,14 +206,35 @@
 
     slotCards.forEach((card, slotIdx) => {
       const optIdx = activeIndices[slotIdx];
-      const option = getOption(slotIdx, optIdx);
       const isLocked = state.locked[slotIdx];
+      const lockBtn = card.querySelector(".lock-btn");
+      const pills = card.querySelectorAll(".option-pill");
 
-      card.classList.toggle("is-locked", isLocked);
       GENRES[slotIdx].options.forEach((o) => card.classList.remove(o.colorClass));
+
+      if (optIdx === null || optIdx === undefined) {
+        card.classList.add("is-empty");
+        card.classList.remove("is-locked");
+        lockBtn.disabled = true;
+        lockBtn.setAttribute("aria-pressed", "false");
+        lockBtn.textContent = "🔓 固定";
+
+        card.querySelector(".slot-emoji").textContent = "？";
+        card.querySelector(".slot-value").textContent = "？？？";
+        card.querySelector(".slot-code-label").textContent = "未診断";
+
+        pills.forEach((pill) => {
+          pill.classList.remove("is-active");
+        });
+        return;
+      }
+
+      const option = getOption(slotIdx, optIdx);
+      card.classList.remove("is-empty");
+      card.classList.toggle("is-locked", isLocked);
       card.classList.add(option.colorClass);
 
-      const lockBtn = card.querySelector(".lock-btn");
+      lockBtn.disabled = false;
       lockBtn.setAttribute("aria-pressed", String(isLocked));
       lockBtn.textContent = isLocked ? "🔒 固定中" : "🔓 固定";
 
@@ -210,7 +242,6 @@
       card.querySelector(".slot-value").textContent = option.label;
       card.querySelector(".slot-code-label").textContent = `${option.code} ・ ${option.en}`;
 
-      const pills = card.querySelectorAll(".option-pill");
       pills.forEach((pill, i) => {
         pill.classList.toggle("is-active", i === optIdx);
       });
@@ -221,10 +252,25 @@
   }
 
   function renderResult() {
+    if (!state.hasResult) {
+      dom.resultCode.textContent = "?-?-?";
+      dom.resultCode.classList.add("is-placeholder");
+      dom.resultEmoji.textContent = "🍽️";
+      dom.resultTitle.textContent = "今日の飯BTIを診断しよう";
+      dom.resultTagline.textContent = "ボタンを押すと、系統・主食・メインの3ジャンルからランダムに決まります。";
+      dom.dishesPanel.hidden = true;
+      dom.dishesList.innerHTML = "";
+      dom.copyFeedback.textContent = "";
+      renderEncyclopediaSelection(null);
+      return;
+    }
+
     const code = getCurrentCode();
-    const combo = COMBINATIONS[code];
+    const combo = code ? COMBINATIONS[code] : null;
     if (!combo) return;
 
+    dom.resultCode.classList.remove("is-placeholder");
+    dom.dishesPanel.hidden = false;
     dom.resultCode.textContent = getFormattedCode();
     dom.resultEmoji.textContent = combo.emoji;
     dom.resultTitle.textContent = combo.title;
@@ -267,6 +313,7 @@
       btn.addEventListener("click", () => {
         if (state.isRolling) return;
         state.selected = indices;
+        state.hasResult = true;
         updateUrlParam(code);
         renderAll();
       });
@@ -298,6 +345,7 @@
       tile.addEventListener("click", () => {
         if (state.isRolling) return;
         state.selected = indices;
+        state.hasResult = true;
         updateUrlParam(code);
         renderAll();
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -323,7 +371,7 @@
     if (state.isRolling) return;
 
     const target = state.selected.map((current, slotIdx) =>
-      state.locked[slotIdx] ? current : pickRandomIndex(slotIdx)
+      state.locked[slotIdx] && current !== null ? current : pickRandomIndex(slotIdx)
     );
 
     const prefersReducedMotion =
@@ -332,6 +380,7 @@
 
     if (prefersReducedMotion) {
       state.selected = target;
+      state.hasResult = true;
       const code = getCurrentCode();
       updateUrlParam(code);
       renderAll();
@@ -342,9 +391,14 @@
     state.isRolling = true;
     dom.rollButton.disabled = true;
     dom.copyFeedback.textContent = "";
+    if (!state.hasResult) {
+      dom.resultTitle.textContent = "診断中...";
+    }
 
     const slotCards = Array.from(dom.slotsGrid.querySelectorAll(".slot-card"));
-    const displayIndices = [...state.selected];
+    const displayIndices = state.selected.map((v, i) =>
+      state.locked[i] && v !== null ? v : pickRandomIndex(i)
+    );
     const settleTimes = [280, 460, 640];
     const settled = [false, false, false];
     const startTime = performance.now();
@@ -379,6 +433,7 @@
       if (settled.every(Boolean)) {
         window.clearInterval(intervalId);
         state.selected = target;
+        state.hasResult = true;
         state.isRolling = false;
         dom.rollButton.disabled = false;
 
@@ -391,8 +446,10 @@
   }
 
   async function copyResult() {
+    if (!state.hasResult) return;
     const code = getCurrentCode();
-    const combo = COMBINATIONS[code];
+    const combo = code ? COMBINATIONS[code] : null;
+    if (!combo) return;
     const labels = getComboLabels().join(" × ");
     const formatted = getFormattedCode();
     const text = `【飯BTI診断結果】${formatted}：${combo.title}（${labels}）\nおすすめ例：${combo.dishes.join("・")}`;
@@ -444,8 +501,10 @@
 
     if (initialIndices) {
       state.selected = initialIndices;
+      state.hasResult = true;
     } else {
-      state.selected = [pickRandomIndex(0), pickRandomIndex(1), pickRandomIndex(2)];
+      state.selected = [null, null, null];
+      state.hasResult = false;
     }
 
     renderAll();

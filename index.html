@@ -36,11 +36,11 @@
     <section class="hero-card" aria-labelledby="result-title">
       <div class="result-banner" aria-live="polite" aria-atomic="true">
         <div class="code-row">
-          <span class="code-pill" id="result-code">W-R-M</span>
-          <span class="result-emoji" id="result-emoji" aria-hidden="true">🍖</span>
+          <span class="code-pill is-placeholder" id="result-code">?-?-?</span>
+          <span class="result-emoji" id="result-emoji" aria-hidden="true">🍽️</span>
         </div>
-        <h1 class="result-title" id="result-title">王道ガッツリ定食タイプ</h1>
-        <p class="result-tagline" id="result-tagline">白米と肉の安定感にすべてを委ねたい、実直な満腹志向。</p>
+        <h1 class="result-title" id="result-title">今日の飯BTIを診断しよう</h1>
+        <p class="result-tagline" id="result-tagline">ボタンを押すと、系統・主食・メインの3ジャンルからランダムに決まります。</p>
       </div>
 
       <div class="slots-grid" id="slots-grid" role="group" aria-label="飯BTIの3ジャンル">
@@ -58,7 +58,7 @@
       </div>
       <p class="hint-text">各ジャンルの 🔒 で好みの要素を固定して、残りだけランダムに回すこともできます（Space / Enterキーでも診断可能）</p>
 
-      <div class="dishes-panel">
+      <div class="dishes-panel" id="dishes-panel" hidden>
         <div class="dishes-header">
           <h2 class="section-label">このタイプのおすすめメニュー例</h2>
           <div class="share-actions">
