@@ -70,7 +70,7 @@
 
       <div class="dishes-panel" id="dishes-panel" hidden>
         <div class="dishes-header">
-          <h2 class="section-label">このタイプのおすすめメニュー例</h2>
+          <h2 class="section-label">このタイプのおすすめメニュー例（クリックでお店を検索）</h2>
           <div class="share-actions">
             <button type="button" class="btn-secondary" id="copy-button">
               <span aria-hidden="true">📋</span> 結果をコピー
@@ -83,6 +83,20 @@
         <ul class="dishes-list" id="dishes-list">
           <!-- Populated by app.js -->
         </ul>
+        <div class="dish-action-bar" id="dish-action-bar" hidden>
+          <div class="dish-action-head">
+            <p class="dish-action-title" id="dish-action-title"></p>
+            <button type="button" class="dish-action-close" id="dish-action-close" aria-label="検索メニューを閉じる">✕</button>
+          </div>
+          <div class="dish-action-links">
+            <a href="#" class="btn-action btn-google" id="google-search-link" target="_blank" rel="noopener noreferrer">
+              <span aria-hidden="true">📍</span> Googleで近くの店を探す
+            </a>
+            <a href="#" class="btn-action btn-ubereats" id="ubereats-search-link" target="_blank" rel="noopener noreferrer">
+              <span aria-hidden="true">🛵</span> Uber Eatsで探す
+            </a>
+          </div>
+        </div>
         <p class="copy-feedback" id="copy-feedback" role="status" aria-live="polite"></p>
       </div>
     </section>
