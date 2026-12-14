@@ -13,6 +13,7 @@
     locked: [false, false, false],
     hasResult: false,
     isRolling: false,
+    selectedDish: null,
     history: []
   };
 
@@ -26,6 +27,11 @@
     resultTagline: document.getElementById("result-tagline"),
     dishesPanel: document.getElementById("dishes-panel"),
     dishesList: document.getElementById("dishes-list"),
+    dishActionBar: document.getElementById("dish-action-bar"),
+    dishActionTitle: document.getElementById("dish-action-title"),
+    dishActionClose: document.getElementById("dish-action-close"),
+    googleSearchLink: document.getElementById("google-search-link"),
+    ubereatsSearchLink: document.getElementById("ubereats-search-link"),
     copyButton: document.getElementById("copy-button"),
     copyFeedback: document.getElementById("copy-feedback"),
     shareXLink: document.getElementById("share-x-link"),
@@ -251,7 +257,38 @@
     dom.unlockAllButton.hidden = !anyLocked;
   }
 
+  function extractSearchQuery(dish) {
+    return dish.replace(/（[^）]*）/g, "").replace(/\([^)]*\)/g, "").trim();
+  }
+
+  function renderDishActionBar() {
+    const chips = dom.dishesList.querySelectorAll(".dish-chip");
+
+    if (!state.hasResult || !state.selectedDish) {
+      dom.dishActionBar.hidden = true;
+      chips.forEach((chip) => {
+        chip.classList.remove("is-selected");
+        chip.setAttribute("aria-pressed", "false");
+      });
+      return;
+    }
+
+    const query = extractSearchQuery(state.selectedDish);
+    dom.dishActionTitle.textContent = `「${state.selectedDish}」のお店を探す`;
+    dom.googleSearchLink.href = `https://www.google.com/search?q=${encodeURIComponent(`${query} 近く`)}`;
+    dom.ubereatsSearchLink.href = `https://www.ubereats.com/jp/search?q=${encodeURIComponent(query)}`;
+    dom.dishActionBar.hidden = false;
+
+    chips.forEach((chip) => {
+      const isSelected = chip.dataset.dish === state.selectedDish;
+      chip.classList.toggle("is-selected", isSelected);
+      chip.setAttribute("aria-pressed", String(isSelected));
+    });
+  }
+
   function renderResult() {
+    state.selectedDish = null;
+
     if (!state.hasResult) {
       dom.resultCode.textContent = "?-?-?";
       dom.resultCode.classList.add("is-placeholder");
@@ -261,6 +298,7 @@
       dom.dishesPanel.hidden = true;
       dom.dishesList.innerHTML = "";
       dom.copyFeedback.textContent = "";
+      renderDishActionBar();
       renderEncyclopediaSelection(null);
       return;
     }
@@ -279,11 +317,22 @@
     dom.dishesList.innerHTML = "";
     combo.dishes.forEach((dish) => {
       const li = document.createElement("li");
-      li.className = "dish-chip";
-      li.textContent = dish;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "dish-chip";
+      btn.dataset.dish = dish;
+      btn.setAttribute("aria-pressed", "false");
+      btn.innerHTML = `<span>${dish}</span><span class="dish-chip-icon" aria-hidden="true">🔍</span>`;
+      btn.addEventListener("click", () => {
+        if (state.isRolling) return;
+        state.selectedDish = state.selectedDish === dish ? null : dish;
+        renderDishActionBar();
+      });
+      li.appendChild(btn);
       dom.dishesList.appendChild(li);
     });
 
+    renderDishActionBar();
     updateShareLinks(code);
     renderEncyclopediaSelection(code);
   }
@@ -369,6 +418,9 @@
 
   function roll() {
     if (state.isRolling) return;
+
+    state.selectedDish = null;
+    renderDishActionBar();
 
     const target = state.selected.map((current, slotIdx) =>
       state.locked[slotIdx] && current !== null ? current : pickRandomIndex(slotIdx)
@@ -518,6 +570,11 @@
     });
 
     dom.copyButton.addEventListener("click", copyResult);
+
+    dom.dishActionClose.addEventListener("click", () => {
+      state.selectedDish = null;
+      renderDishActionBar();
+    });
 
     dom.clearHistoryButton.addEventListener("click", () => {
       state.history = [];
